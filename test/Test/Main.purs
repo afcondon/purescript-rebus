@@ -5,6 +5,14 @@
 -- | beyond "the same input still produces the same picture", so the test is a
 -- | frozen corpus (`Test.Rebus.Cases`) and its frozen outputs
 -- | (`Test.Rebus.Golden`), compared line for line.
+-- |
+-- | There are two corpora, and they are not equals. `Test.Rebus.Golden` is the
+-- | ARBITER: 63 lines captured from `Triggerfish.Glyph` before a character of it
+-- | was moved here, and a mismatch against it means the code is wrong. The wider
+-- | corpus (`Test.Rebus.GoldenWide`) was captured from this library once it could
+-- | be widths one to five, and it protects the generalisation rather than
+-- | founding it — which is why `Test.Rebus.Wide` also carries the equalities that
+-- | tie the wide API back to the narrow one.
 module Test.Main (main) where
 
 import Prelude
@@ -15,14 +23,18 @@ import Data.Tuple (fst, snd)
 import Effect (Effect)
 import Effect.Console (log)
 import Effect.Exception (throw)
-import Rebus (Chords(..), Glyph, canonical, rebusFromAlias, rebusOf, rebusOfText, sessionAliasOf)
+import Rebus (Chords(..), canonical, rebusFromAlias, rebusOf, rebusOfText, sessionAliasOf)
 import Test.Rebus.Cases (aliases, seeds, texts)
 import Test.Rebus.Golden (golden)
+import Test.Rebus.GoldenWide (goldenWide)
+import Test.Rebus.Wide (actualWide, checkWideProperties, renderGlyph)
 
 main :: Effect Unit
 main = do
   checkChordsWireFormat
-  checkGoldens
+  checkCorpus "rebus goldens" actual golden
+  checkWideProperties
+  checkCorpus "rebus width goldens" actualWide goldenWide
 
 -- The `Chords` instance is not free to be whatever reads nicely: it has to be
 -- the serialisation the existing consumers already hash, or every progression
@@ -39,30 +51,19 @@ checkChordsWireFormat = do
   when (canonical (Chords []) /= "") $
     throw "an empty progression should canonicalise to the empty string"
 
-checkGoldens :: Effect Unit
-checkGoldens = do
-  when (length actual /= length golden) $
-    throw ("corpus and goldens are different lengths: " <> show (length actual) <> " vs " <> show (length golden))
-  let mismatches = filter (\p -> fst p /= snd p) (zip actual golden)
+checkCorpus :: String -> Array String -> Array String -> Effect Unit
+checkCorpus label got want = do
+  when (length got /= length want) $
+    throw (label <> ": corpus and goldens are different lengths: " <> show (length got) <> " vs " <> show (length want))
+  let mismatches = filter (\p -> fst p /= snd p) (zip got want)
   for_ mismatches \p ->
     log ("MISMATCH\n  got:      " <> fst p <> "\n  expected: " <> snd p)
   case mismatches of
-    [] -> log ("rebus goldens: " <> show (length golden) <> " cases, all matching")
-    _ -> throw (show (length mismatches) <> " golden mismatch(es) — the code is wrong, not the goldens")
+    [] -> log (label <> ": " <> show (length want) <> " cases, all matching")
+    _ -> throw (label <> ": " <> show (length mismatches) <> " golden mismatch(es) — the code is wrong, not the goldens")
 
 actual :: Array String
 actual =
   mapWithIndex (\i t -> "text " <> show i <> " | " <> renderGlyph (rebusOfText t)) texts
     <> mapWithIndex (\i a -> "alias " <> show i <> " | " <> renderGlyph (rebusFromAlias a)) aliases
     <> mapWithIndex (\i s -> "seed " <> show i <> " | " <> sessionAliasOf s) seeds
-
--- One case as one line. Kept trivially flat so a mismatch is readable in a diff
--- rather than something you have to decode.
-renderGlyph :: Glyph -> String
-renderGlyph g =
-  g.first.icon <> " | " <> g.first.color <> " | "
-    <> g.second.icon
-    <> " | "
-    <> g.second.color
-    <> " | "
-    <> g.alias

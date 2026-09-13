@@ -24,9 +24,11 @@ import Data.Array (length)
 -- | whatever the consumer's renderer can look up — a FontAwesome class, an SVG
 -- | id, a key into a sprite sheet.
 -- |
--- | Two entries is the working minimum (a rebus is a pair, and the pair is bumped
--- | apart so the two icons differ); a deck of ~64 gives ~4000 ordered pairs,
--- | which is enough that collisions stay rare and absurd.
+-- | The deck must hold at least as many entries as the widest rebus drawn from
+-- | it, since a run is bumped apart so no icon repeats. Size is the whole of the
+-- | collision story: 64 entries give 64 identities at width one, 64x63 = 4032 at
+-- | two and 249984 at three, so how wide a consumer draws follows from how many
+-- | things it must tell apart (see `Rebus.Width`).
 newtype Deck = Deck (Array String)
 
 derive instance eqDeck :: Eq Deck
@@ -75,10 +77,15 @@ derive instance eqPalette :: Eq Palette
 -- | against a light ground.
 -- |
 -- | Unlike the deck, the palette is NOT part of the identity: a rebus is
--- | identified by its icon pair, which is what the alias records, and colour is
--- | a memorability accent laid on top ("red cow, blue star" is easier to hold
--- | than "cow, star"). Recolouring is therefore a visual change and not a
--- | migration — which is why `rebusOfWith` takes a deck and no palette.
+-- | identified by its icons, which is what the alias records, and colour is a
+-- | memorability accent laid on top ("red cow, blue star" is easier to hold than
+-- | "cow, star"). Recolouring is therefore a visual change and not a migration —
+-- | which is why `rebusOfWith` takes a deck and no palette.
+-- |
+-- | Eight is also why colour de-duplication is only ever pairwise. A run of five
+-- | icons cannot be given five well-separated hues out of eight, and should not
+-- | try: all that is needed is that two icons standing side by side are not
+-- | mistaken for one shape drawn twice.
 defaultPalette :: Palette
 defaultPalette = Palette
   [ "hsl(0, 62%, 44%)" -- red

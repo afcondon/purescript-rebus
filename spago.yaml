@@ -2,8 +2,9 @@ package:
   name: rebus
   description: >
     Identity without a name — a deterministic map from content to a memorable
-    pictographic identity: an ordered pair of coloured icons ("red cow, blue
-    star") with a typeable hyphenated alias ("cow-ambulance"). Renderer-free.
+    pictographic identity: an ordered run of one to five coloured icons ("red
+    cow, blue star") with a typeable hyphenated alias ("cow-ambulance"). The
+    width follows from how many things must be told apart. Renderer-free.
   dependencies:
     - prelude
     - arrays
