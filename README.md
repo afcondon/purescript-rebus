@@ -151,6 +151,22 @@ canonical (Chords chords) = joinWith " " (map (joinWith "," <<< map show) chords
 That string is the wire format. Sorting the notes, padding them, or changing the
 separators would re-identify every rebus ever minted from a progression.
 
+Which is why the normalisation lives in a **constructor** rather than in the
+instance. A chord's notes have no inherent order — a voicing engine hands them
+over bass-first, a MIDI capture in the order the fingers landed, a printer
+ascending — and three honest programs would mint three pictures for one chord.
+`chordsOf` sorts each chord and leaves the progression's own order alone:
+
+```purescript
+chordsOf [[61,42,66]] == Chords [[42,61,66]]     -- one chord, one picture
+rebusOf (chordsOf a) /= rebusOf (chordsOf (reverse a))   -- backwards is a different piece
+```
+
+**Reach for `chordsOf` whenever two programs have to agree.** Use the bare
+`Chords` constructor only when the order *within* a chord is the point — an
+arpeggio, a strum, a roll — because nothing downstream can tell the two
+intentions apart afterwards.
+
 There is deliberately no `Canonical String` instance: claiming that any string
 is already canonical is exactly the mistake the class exists to prevent. A
 caller who genuinely holds canonical text says so by calling `rebusOfText`.
@@ -252,6 +268,7 @@ seededAliasOfWith   :: Width -> Deck -> Int -> String
 -- Rebus.Canonical
 class Canonical a where canonical :: a -> String
 newtype Chords = Chords (Array (Array Int))
+chordsOf :: Array (Array Int) -> Chords
 
 -- Rebus.Deck
 newtype Deck    = Deck (Array String)

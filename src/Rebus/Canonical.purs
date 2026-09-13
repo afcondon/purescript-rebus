@@ -16,10 +16,12 @@ module Rebus.Canonical
   ( class Canonical
   , canonical
   , Chords(..)
+  , chordsOf
   ) where
 
 import Prelude
 
+import Data.Array (sort)
 import Data.String.Common (joinWith)
 
 -- | Types that can say what they are, canonically, as one line of text.
@@ -35,8 +37,9 @@ import Data.String.Common (joinWith)
 class Canonical a where
   canonical :: a -> String
 
--- | A chord progression as MIDI note numbers — the case that already has two
--- | independent consumers, and therefore the case that most needed pinning down.
+-- | A chord progression as MIDI note numbers — the case two independent
+-- | programs were always going to need to agree on, and therefore the case that
+-- | most needed pinning down.
 -- |
 -- | Its canonical form is chords separated by spaces, notes within a chord by
 -- | commas, each note rendered as a decimal integer:
@@ -52,6 +55,27 @@ class Canonical a where
 newtype Chords = Chords (Array (Array Int))
 
 derive instance eqChords :: Eq Chords
+
+-- | **The normal form for chords that SOUND TOGETHER**, and the constructor two
+-- | programs should both reach for when they want to agree.
+-- |
+-- | `Chords` preserves the order it is given, which is right for the general
+-- | case and wrong for the common one. A simultaneity has no order: the notes
+-- | of a chord arrive in whatever sequence the fingers landed, or bass-first
+-- | from a voicing engine, or ascending from a printer — and those are three
+-- | orderings of ONE chord. Left alone, two honest programs hash the same
+-- | chord to different pictures and neither can see why.
+-- |
+-- | So the shared path sorts each chord ascending, and the progression's own
+-- | order is left alone because a progression played backwards IS a different
+-- | progression. Duplicates survive the sort, so a doubled octave still reads
+-- | as its own thing.
+-- |
+-- | Use the bare `Chords` constructor only when the order WITHIN a chord is
+-- | meant — an arpeggio, a strum, a roll — and say so where you do, because
+-- | nothing downstream can tell the two intentions apart afterwards.
+chordsOf :: Array (Array Int) -> Chords
+chordsOf = Chords <<< map sort
 
 instance canonicalChords :: Canonical Chords where
   canonical (Chords chords) = joinWith " " (map (joinWith "," <<< map show) chords)

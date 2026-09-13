@@ -23,7 +23,7 @@ import Data.Tuple (fst, snd)
 import Effect (Effect)
 import Effect.Console (log)
 import Effect.Exception (throw)
-import Rebus (Chords(..), canonical, rebusFromAlias, rebusOf, rebusOfText, sessionAliasOf)
+import Rebus (Chords(..), canonical, chordsOf, rebusFromAlias, rebusOf, rebusOfText, sessionAliasOf)
 import Test.Rebus.Cases (aliases, seeds, texts)
 import Test.Rebus.Golden (golden)
 import Test.Rebus.GoldenWide (goldenWide)
@@ -50,6 +50,21 @@ checkChordsWireFormat = do
     throw "rebusOf over Chords disagrees with rebusOfText over its canonical form"
   when (canonical (Chords []) /= "") $
     throw "an empty progression should canonicalise to the empty string"
+  -- `chordsOf` is the path two programs share, and its whole job is that the
+  -- order notes happened to arrive in cannot change the identity. A voicing
+  -- engine hands over bass-first, a MIDI capture hands over finger order, a
+  -- printer hands over ascending; all three are one chord.
+  when (rebusOf (chordsOf [ [ 61, 42, 66 ] ]) /= rebusOf (chordsOf [ [ 42, 61, 66 ] ])) $
+    throw "chordsOf let the order within a chord change the identity"
+  when (canonical (chordsOf [ [ 61, 42, 66 ], [ 58, 46 ] ]) /= "42,61,66 46,58") $
+    throw ("chordsOf normal form drifted: " <> canonical (chordsOf [ [ 61, 42, 66 ], [ 58, 46 ] ]))
+  -- The progression's OWN order still counts: backwards is a different piece.
+  when (rebusOf (chordsOf [ [ 42, 61 ], [ 46, 58 ] ]) == rebusOf (chordsOf [ [ 46, 58 ], [ 42, 61 ] ])) $
+    throw "chordsOf normalised the order of the progression, not just of each chord"
+  -- A doubled octave survives the sort, so a thickened voicing keeps its own
+  -- identity rather than collapsing onto the thin one.
+  when (rebusOf (chordsOf [ [ 42, 54, 54 ] ]) == rebusOf (chordsOf [ [ 42, 54 ] ])) $
+    throw "chordsOf dropped duplicate notes"
 
 checkCorpus :: String -> Array String -> Array String -> Effect Unit
 checkCorpus label got want = do

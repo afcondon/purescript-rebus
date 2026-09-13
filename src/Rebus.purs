@@ -69,7 +69,7 @@ import Data.Maybe (Maybe(..), fromMaybe)
 import Data.String.CodeUnits (toCharArray)
 import Data.String.Common (joinWith, split)
 import Data.String.Pattern (Pattern(..))
-import Rebus.Canonical (class Canonical, Chords(..), canonical)
+import Rebus.Canonical (class Canonical, Chords(..), canonical, chordsOf)
 import Rebus.Deck (Deck(..), Palette(..), defaultDeck, defaultPalette, deckIcons, deckSize, paletteColors, paletteSize)
 
 -- ---------------------------------------------------------------------------
