@@ -1,0 +1,23 @@
+package:
+  name: rebus
+  description: >
+    Identity without a name — a deterministic map from content to a memorable
+    pictographic identity: an ordered pair of coloured icons ("red cow, blue
+    star") with a typeable hyphenated alias ("cow-ambulance"). Renderer-free.
+  dependencies:
+    - prelude
+    - arrays
+    - strings
+    - maybe
+  test:
+    main: Test.Main
+    dependencies:
+      - console
+      - effect
+      - exceptions
+      - foldable-traversable
+      - tuples
+
+workspace:
+  packageSet:
+    registry: 77.13.1

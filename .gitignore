@@ -1,0 +1,14 @@
+# Build artifacts
+output/
+.spago/
+generated-docs/
+
+# Lock file
+spago.lock
+
+# Editor / tooling
+.psc-ide-port
+
+# OS
+.DS_Store
+.direnv/
