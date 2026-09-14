@@ -57,9 +57,9 @@ const cell = (s, i) => {
   }).join("\n");
 
   return [
-    `    <text x="${x0}" y="${TOP - 11}" class="label">${s.label}</text>`,
+    `    <text x="${x0}" y="${TOP - 11}" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="10" font-weight="500" letter-spacing="0.9" fill="#9b968c">${s.label.toUpperCase()}</text>`,
     icons_,
-    `    <text x="${x0}" y="${TOP + ICON + 19}" class="alias">${s.glyph.alias}</text>`,
+    `    <text x="${x0}" y="${TOP + ICON + 19}" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#8b8680">${s.glyph.alias}</text>`,
   ].join("\n");
 };
 
@@ -67,11 +67,6 @@ const W = PAD * 2 + SAMPLES.length * COL - (COL - 150);
 const H = TOP + ICON + 30;
 
 writeFileSync(new URL("../docs/glyph-strip.svg", import.meta.url), `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${SAMPLES.map(s => s.label + ": " + s.glyph.alias).join("; ")}">
-  <style>
-    .label { font: 500 10px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-             letter-spacing: .09em; text-transform: uppercase; fill: #9b968c; }
-    .alias { font: 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #8b8680; }
-  </style>
   <g>
 ${SAMPLES.map(cell).join("\n")}
   </g>
