@@ -1,0 +1,647 @@
+<meta charset="utf-8">
+<title>Rebus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  :root {
+    --paper:      #fbfaf7;
+    --surface:    #ffffff;
+    --ink:        #1a1916;
+    --ink-2:      #56524a;
+    --ink-3:      #8b867a;
+    --rule:       #e2ded4;
+    --rule-firm:  #c9c4b7;
+    --mark:       #f3efe4;
+    --shadow:     0 1px 2px rgba(26, 25, 22, .05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:     #15140f;
+      --surface:   #1d1c17;
+      --ink:       #eeebe2;
+      --ink-2:     #a8a294;
+      --ink-3:     #7c7768;
+      --rule:      #302e26;
+      --rule-firm: #46433a;
+      --mark:      #2c2a20;
+      --shadow:    0 1px 2px rgba(0, 0, 0, .3);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:     #15140f;
+    --surface:   #1d1c17;
+    --ink:       #eeebe2;
+    --ink-2:     #a8a294;
+    --ink-3:     #7c7768;
+    --rule:      #302e26;
+    --rule-firm: #46433a;
+    --mark:      #2c2a20;
+    --shadow:    0 1px 2px rgba(0, 0, 0, .3);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding-inline: 24px;
+    padding-block: 0 96px;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .sheet { max-width: 940px; margin-inline: auto; }
+
+  /* ---- type scale ------------------------------------------------------ */
+  h1 {
+    font-size: clamp(44px, 9vw, 76px);
+    font-weight: 700;
+    letter-spacing: -.035em;
+    line-height: .95;
+    margin: 0;
+  }
+  h2 {
+    font-size: clamp(22px, 3.4vw, 28px);
+    font-weight: 600;
+    letter-spacing: -.018em;
+    line-height: 1.15;
+    margin: 0;
+    text-wrap: balance;
+  }
+  h3 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -.005em;
+    margin: 0;
+  }
+  p { margin: 0; max-width: 64ch; }
+  .lede { font-size: clamp(18px, 2.3vw, 21px); line-height: 1.5; letter-spacing: -.012em; }
+  .note { color: var(--ink-2); font-size: 14.5px; }
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  code, .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+  code { font-size: .92em; background: var(--mark); padding: .1em .32em; border-radius: 2px; }
+
+  /* ---- rhythm ---------------------------------------------------------- */
+  section { padding-block: 56px; border-top: 1px solid var(--rule); }
+  .stack   { display: flex; flex-direction: column; gap: 16px; }
+  .stack-l { display: flex; flex-direction: column; gap: 28px; }
+
+  /* ---- masthead -------------------------------------------------------- */
+  header { padding-block: 72px 8px; display: flex; flex-direction: column; gap: 28px; }
+  .wordmark { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+  .wordmark .eyebrow { padding-bottom: 6px; }
+  .banner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 18px 20px;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    box-shadow: var(--shadow);
+  }
+  .banner-item { display: flex; flex-direction: column; gap: 6px; min-width: 96px; }
+  .banner-item .alias { font-size: 12.5px; color: var(--ink-2); }
+
+  /* ---- glyphs ---------------------------------------------------------- */
+  .glyph { display: inline-flex; align-items: center; gap: .34em; line-height: 0; }
+  /* The wrapper carries the size, not the SVG: Safari gives an inline <svg> that
+     has only a viewBox no intrinsic size inside a flex container, and collapses
+     it to nothing. Sizing the box and letting the drawing fill it sidesteps the
+     question entirely. */
+  .glyph > span { display: block; width: 1em; height: 1em; flex: 0 0 auto; }
+  .glyph svg { display: block; width: 100%; height: 100%; fill: var(--c); }
+  /* Both colours are written onto every icon inline, so neither theme depends on
+     a value that exists only inside one block. The lift is presentational — the
+     library's palette is an accent, not part of the identity — and it is worked
+     out in JS rather than as calc() inside hsl(), which Safari substitutes
+     unreliably. */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .glyph svg { fill: var(--c-lift); }
+  }
+  :root[data-theme="dark"] .glyph svg { fill: var(--c-lift); }
+  .glyph.mute svg { fill: var(--ink-2); }
+  .g-24 { font-size: 24px; }
+  .g-30 { font-size: 30px; }
+  .g-64 { font-size: clamp(44px, 8vw, 64px); }
+  .alias { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; letter-spacing: -.01em; }
+
+  /* ---- comparison ------------------------------------------------------ */
+  .takes { display: flex; flex-direction: column; gap: 0; border: 1px solid var(--rule); background: var(--surface); }
+  .take {
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr) auto;
+    gap: 20px;
+    align-items: center;
+    padding: 18px 20px;
+  }
+  .take + .take { border-top: 1px solid var(--rule); }
+  .take-name { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+  .take-content {
+    font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--ink-2);
+    overflow-x: auto;
+    white-space: nowrap;
+    padding-bottom: 2px;
+  }
+  .take-content mark { background: transparent; color: inherit; padding: 0; }
+  .take-content.shown mark {
+    background: hsla(45, 80%, 36%, .22);
+    color: var(--ink);
+    font-weight: 500;
+    outline: 1px solid hsla(45, 80%, 36%, .5);
+  }
+  .take-id { display: flex; align-items: center; gap: 12px; justify-content: flex-end; }
+  .verdict {
+    font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
+    white-space: nowrap; color: var(--ink-3);
+  }
+
+  /* ---- controls -------------------------------------------------------- */
+  button, input[type="text"] {
+    font: inherit;
+    color: inherit;
+    background: var(--surface);
+    border: 1px solid var(--rule-firm);
+    border-radius: 0;
+  }
+  button {
+    font-size: 13px; font-weight: 500;
+    padding: 7px 14px;
+    cursor: pointer;
+  }
+  button:hover { background: var(--mark); }
+  .segmented { display: inline-flex; border: 1px solid var(--rule-firm); background: var(--surface); }
+  .segmented label { position: relative; }
+  .segmented input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .segmented span {
+    display: block;
+    padding: 7px 15px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-2);
+    border-right: 1px solid var(--rule);
+    cursor: pointer;
+  }
+  .segmented label:last-child span { border-right: 0; }
+  .segmented input:checked + span { background: var(--ink); color: var(--paper); }
+  .segmented input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: -2px; }
+  :where(button, input):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  /* ---- workbench ------------------------------------------------------- */
+  .bench {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 0;
+    border: 1px solid var(--rule);
+    background: var(--surface);
+  }
+  .bench-in  { padding: 24px; display: flex; flex-direction: column; gap: 18px; }
+  .bench-out { padding: 24px; border-left: 1px solid var(--rule); display: flex; flex-direction: column; gap: 20px; }
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  .field input[type="text"] { padding: 9px 11px; font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 13.5px; width: 100%; }
+  .bodies { display: flex; flex-direction: column; gap: 14px; }
+  .body-row { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 14px; align-items: baseline; }
+  .body-row .eyebrow { padding-top: 4px; }
+  .body-val { font-size: 17px; letter-spacing: -.01em; overflow-wrap: anywhere; }
+  .roundtrip {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13px; color: var(--ink-2);
+    padding-top: 16px; border-top: 1px solid var(--rule);
+  }
+
+  /* ---- tables ---------------------------------------------------------- */
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+  caption { text-align: left; color: var(--ink-2); font-size: 13.5px; padding-bottom: 10px; }
+  th, td { padding: 9px 14px 9px 0; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); border-bottom: 1px solid var(--rule-firm); }
+  tbody tr { border-bottom: 1px solid var(--rule); }
+  td.sample { text-align: left; }
+
+  /* ---- deck ------------------------------------------------------------ */
+  .deck { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 2px; }
+  .deck-cell {
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    padding: 14px 4px;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+  }
+  .deck-cell .name { font-size: 11px; color: var(--ink-2); font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; }
+
+  /* ---- code ------------------------------------------------------------ */
+  pre {
+    margin: 0;
+    padding: 18px 20px;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    overflow-x: auto;
+    font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+    font-size: 13px;
+    line-height: 1.75;
+    color: var(--ink-2);
+  }
+  pre b { color: var(--ink); font-weight: 500; }
+
+  footer { padding-top: 40px; border-top: 1px solid var(--rule); color: var(--ink-3); font-size: 13px; }
+  footer p { max-width: 70ch; }
+  a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--rule-firm); }
+
+  @media (max-width: 720px) {
+    .bench { grid-template-columns: minmax(0, 1fr); }
+    .bench-out { border-left: 0; border-top: 1px solid var(--rule); }
+    .take { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .take-id { justify-content: flex-start; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+
+<div class="sheet">
+
+  <header>
+    <div class="wordmark">
+      <h1>Rebus</h1>
+      <span class="eyebrow">Identity without a name</span>
+    </div>
+    <p class="lede">
+      Rebus is a tiny PureScript library that gives a visually mnemonic identity to data
+      that is otherwise hard to confirm, by eye, as being the same data — while keeping a
+      typeable text form and a speakable one, so the identity survives a filename, a search
+      box and a screen reader.
+    </p>
+    <div class="banner" id="banner" aria-hidden="true"></div>
+  </header>
+
+  <section class="stack">
+    <span class="eyebrow">What it is for</span>
+    <h2>A thing worth keeping arrives mid-flow, when stopping to name it is exactly the wrong demand.</h2>
+    <p>
+      But a pile of anonymous captures is unusable, because nothing in it can be recognised,
+      referred to, or typed. So every capture gets an identity derived from its own content,
+      immediately and for free: an ordered run of coloured icons — <em>red cow, blue
+      star</em> — spelled by a hyphenated alias, <code>cow-ambulance</code>. Naming becomes a
+      later, optional promotion rather than a toll on the way in.
+    </p>
+    <p>
+      Identical content lands on the identical run, which is deduplication for nothing; a real
+      edit avalanches to a visibly different picture. Runs rather than single icons because an
+      absurd juxtaposition is far easier to hold than any lone shape — and because 64 icons are
+      only 64 identities, which is nothing.
+    </p>
+  </section>
+
+  <section class="stack-l">
+    <div class="stack">
+      <span class="eyebrow">The problem, stated</span>
+      <h2>Three captured chord progressions. Two of them are the same take.</h2>
+      <p class="note">
+        Canonical text, as a sequencer prints it: MIDI note numbers, comma-separated within a
+        chord, space-separated between them. Find the pair by reading. Then look at the right-hand
+        column, which is the same question answered in one glance.
+      </p>
+    </div>
+    <div class="takes" id="takes"></div>
+    <div>
+      <button id="diff-btn" type="button">Show me where they differ</button>
+    </div>
+  </section>
+
+  <section class="stack-l">
+    <div class="stack">
+      <span class="eyebrow">One identity, three bodies</span>
+      <h2>A picture to recognise it by, a string to type, a phrase to say out loud.</h2>
+      <p class="note">
+        Each icon's colour is a hash of its own name, never of the content — so <code>cow</code>
+        is always red and <code>star</code> always blue. That is what makes the alias lossless:
+        a rebus rebuilt from the thirteen typed characters of <code>cow-ambulance</code> draws
+        identically to one computed live from the content.
+      </p>
+    </div>
+
+    <div class="bench">
+      <div class="bench-in">
+        <div class="field">
+          <label class="eyebrow" for="content">Content</label>
+          <input id="content" type="text" value="marginalia:160" spellcheck="false" autocomplete="off">
+        </div>
+        <div class="field">
+          <span class="eyebrow" id="width-label">Width</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="width-label" id="widths"></div>
+        </div>
+        <p class="note" id="width-hint"></p>
+      </div>
+      <div class="bench-out">
+        <div class="glyph g-64" id="live-glyph" role="img"></div>
+        <div class="bodies">
+          <div class="body-row">
+            <span class="eyebrow">Alias</span>
+            <span class="body-val alias" id="live-alias"></span>
+          </div>
+          <div class="body-row">
+            <span class="eyebrow">Spoken</span>
+            <span class="body-val" id="live-spoken"></span>
+          </div>
+        </div>
+        <div class="roundtrip">
+          <span class="glyph g-24" id="live-roundtrip" aria-hidden="true"></span>
+          <span id="live-roundtrip-note"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stack-l">
+    <div class="stack">
+      <span class="eyebrow">How wide</span>
+      <h2>Width is arithmetic, not taste: count the things you must tell apart.</h2>
+      <p class="note">
+        A rebus is only an identity if no two of the things it distinguishes collide. The right-hand
+        column is measured live, in this page, by minting a rebus for each of 289 project ids and
+        counting the groups that came out sharing one alias.
+      </p>
+    </div>
+    <div class="table-wrap">
+      <table id="width-table">
+        <caption>Collisions over 289 ids — the size of Marginalia's live project set.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Width</th>
+            <th scope="col">Identities available</th>
+            <th scope="col">Colliding groups</th>
+            <th scope="col" class="sample" style="text-align:left">Rebus of <code>160</code></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note">
+      Width two is not a bad hash: even a <em>perfect</em> one expects about ten collisions
+      putting 289 items into 4,032 buckets. That is the birthday problem, and it arrives far
+      earlier than intuition says. Dozens of things → two icons. Hundreds to a few thousand →
+      three. Five is the ceiling, deliberately: past four the mnemonic stops being one absurd
+      image and becomes a list to recite.
+    </p>
+  </section>
+
+  <section class="stack-l">
+    <div class="stack">
+      <span class="eyebrow">The deck</span>
+      <h2>Sixty-four concrete, drawable nouns — and the order of them is the identity.</h2>
+      <p class="note">
+        An index into this list is what a content hash actually produces, so the deck is fixed and
+        append-only: reordering an entry would silently re-identify every rebus ever minted. The
+        colours are not like that — colour is a memorability accent, and recolouring is a visual
+        change rather than a migration.
+      </p>
+    </div>
+    <div class="deck" id="deck"></div>
+  </section>
+
+  <section class="stack-l">
+    <div class="stack">
+      <span class="eyebrow">Using it</span>
+      <h2>Renderer-free: it yields an icon name and a colour string, and draws nothing.</h2>
+    </div>
+    <pre><code><b>rebusOf</b> (chordsOf [[42,61,66,70,78],[46,58,65,72,74,79]])
+  == { icons: [ { icon: "bug", color: "hsl(188, 62%, 32%)" }
+              , { icon: "dog", color: "hsl(214, 62%, 44%)" } ]
+     , alias: "bug-dog"
+     }
+
+<b>rebusOfTextWidth</b> Three "marginalia:160"   -- three icons, for a set of hundreds
+<b>rebusFromAnyAlias</b> "bug-dog"             -- back from the typed characters
+<b>sessionAliasOf</b> 41                       -- a container: seeded, and a triple</code></pre>
+    <p class="note">
+      Mapping those names onto FontAwesome classes, SVG symbols, ANSI escapes or a plotter is the
+      consumer's business. Dependencies are <code>prelude</code>, <code>arrays</code>,
+      <code>strings</code>, <code>maybe</code>. Nothing else.
+    </p>
+  </section>
+
+  <footer class="stack">
+    <p>
+      Extracted from <code>Triggerfish.Glyph</code> on 2026-09-13, where it was minting identities
+      for captured sequencer states. It is general because the second consumer — Quadrat, naming
+      sample sets — needed the same map and had to agree with the first, and it grew from a fixed
+      pair to a width of one to five because the third, Marginalia, has 289 things to tell apart.
+    </p>
+    <p>
+      This page draws with the library itself: <code>output/Rebus</code> bundled by
+      <code>make demo</code>, not a re-implementation that could disagree with it. Icons are
+      Font Awesome Free 6.5.1, <a href="https://fontawesome.com/license/free">CC BY 4.0</a>.
+    </p>
+  </footer>
+
+</div>
+
+<script src="icons.js"></script>
+<script src="rebus.bundle.js"></script>
+<script>
+  (function () {
+    "use strict";
+
+    var HUE_NAMES = { 0: "red", 28: "orange", 45: "ochre", 142: "green",
+                      188: "teal", 214: "blue", 262: "violet", 322: "magenta" };
+
+    // hsl(214, 62%, 44%) -> the three parts, so the page can lift lightness in
+    // dark mode without touching what the library returned.
+    function parseHsl(css) {
+      var m = /hsl\(\s*(-?[\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%/.exec(css);
+      return m ? { h: +m[1], s: +m[2], l: +m[3] } : { h: 0, s: 0, l: 40 };
+    }
+
+    function iconSvg(name) {
+      var ic = globalThis.RebusIcons[name];
+      if (!ic) return "";
+      return '<svg viewBox="' + ic.box + '" width="16" height="16" aria-hidden="true">' +
+             '<path d="' + ic.path + '"></path></svg>';
+    }
+
+    function drawGlyph(el, glyph, opts) {
+      var html = glyph.icons.map(function (i) {
+        var c = parseHsl(i.color);
+        var lift = "hsl(" + c.h + ", " + Math.max(0, c.s - 8) + "%, " + Math.min(100, c.l + 18) + "%)";
+        return '<span style="--c:' + i.color + ";--c-lift:" + lift + '">' + iconSvg(i.icon) + "</span>";
+      }).join("");
+      el.innerHTML = html;
+      el.classList.toggle("mute", !!(opts && opts.mute));
+      if (el.getAttribute("role") === "img" || (opts && opts.label)) {
+        el.setAttribute("aria-label", spoken(glyph));
+      }
+    }
+
+    function spoken(glyph) {
+      return glyph.icons.map(function (i) {
+        var name = HUE_NAMES[parseHsl(i.color).h];
+        return name ? name + " " + i.icon : i.icon;
+      }).join(", ");
+    }
+
+    function el(tag, cls, text) {
+      var n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text != null) n.textContent = text;
+      return n;
+    }
+
+    /* -- masthead banner: eight real identities, from eight real strings ---- */
+    var BANNER = ["marginalia:160", "quadrat:take-7", "vetula:Am7 D9 Gmaj7",
+                  "marginalia:282", "arbhar:grain-bed-3", "odonus:scene-12"];
+    var banner = document.getElementById("banner");
+    BANNER.forEach(function (text) {
+      var g = Rebus.rebusOfText(2, text);
+      var item = el("div", "banner-item");
+      var glyph = el("span", "glyph g-30");
+      drawGlyph(glyph, g);
+      item.appendChild(glyph);
+      item.appendChild(el("span", "alias mono", g.alias));
+      banner.appendChild(item);
+    });
+
+    /* -- the comparison ----------------------------------------------------- */
+    var TAKES = [
+      { name: "take 1", content: "42,61,66,70,78 46,58,65,72,74,79 41,60,64,69,76 44,63,68,72,79" },
+      { name: "take 2", content: "42,61,66,70,78 46,58,65,72,74,79 41,60,64,69,77 44,63,68,72,79" },
+      { name: "take 3", content: "42,61,66,70,78 46,58,65,72,74,79 41,60,64,69,76 44,63,68,72,79" }
+    ];
+    var takesEl = document.getElementById("takes");
+    var contentEls = [];
+    TAKES.forEach(function (take, i) {
+      var g = Rebus.rebusOfText(2, take.content);
+      var row = el("div", "take");
+      row.appendChild(el("span", "take-name", take.name));
+
+      // Mark every character that differs from take 1, so "show me where" has
+      // something true to reveal rather than a hand-placed highlight.
+      var body = el("div", "take-content");
+      body.innerHTML = i === 0 ? take.content : take.content.split("").map(function (ch, k) {
+        return ch === TAKES[0].content[k] ? ch : "<mark>" + ch + "</mark>";
+      }).join("");
+      row.appendChild(body);
+      contentEls.push(body);
+
+      var id = el("div", "take-id");
+      var same = g.alias === Rebus.rebusOfText(2, TAKES[0].content).alias;
+      id.appendChild(el("span", "verdict", i === 0 ? "" : same ? "same as take 1" : "different"));
+      id.appendChild(el("span", "alias mono", g.alias));
+      var glyph = el("span", "glyph g-30");
+      drawGlyph(glyph, g, { label: true });
+      id.appendChild(glyph);
+      row.appendChild(id);
+      takesEl.appendChild(row);
+    });
+
+    var diffBtn = document.getElementById("diff-btn");
+    diffBtn.addEventListener("click", function () {
+      var on = contentEls[1].classList.toggle("shown");
+      contentEls[2].classList.toggle("shown", on);
+      diffBtn.textContent = on ? "Hide the difference" : "Show me where they differ";
+    });
+
+    /* -- the workbench ------------------------------------------------------ */
+    var WIDTH_HINT = {
+      1: "64 identities. Enough for a fixed set you could list on one hand of fingers.",
+      2: "4,032 ordered pairs. What the library shipped with: a machine's parked captures, a session's takes.",
+      3: "249,984. The width for hundreds to a few thousand things — Marginalia's projects, Quadrat's sample sets.",
+      4: "15.2 million, and the alias is still just about typeable.",
+      5: "915 million, and the ceiling. Past four it is a list to recite, not an image to hold."
+    };
+    var contentInput = document.getElementById("content");
+    var widthsEl = document.getElementById("widths");
+    var liveGlyph = document.getElementById("live-glyph");
+    var liveAlias = document.getElementById("live-alias");
+    var liveSpoken = document.getElementById("live-spoken");
+    var liveRound = document.getElementById("live-roundtrip");
+    var liveRoundNote = document.getElementById("live-roundtrip-note");
+    var liveWidthHint = document.getElementById("width-hint");
+    var width = 2;
+
+    [1, 2, 3, 4, 5].forEach(function (w) {
+      var label = el("label");
+      var input = el("input");
+      input.type = "radio";
+      input.name = "width";
+      input.id = "width-" + w;
+      input.value = String(w);
+      if (w === width) input.checked = true;
+      input.addEventListener("change", function () { width = w; render(); });
+      label.appendChild(input);
+      label.appendChild(el("span", null, ["one", "two", "three", "four", "five"][w - 1]));
+      widthsEl.appendChild(label);
+    });
+
+    function render() {
+      var text = contentInput.value;
+      var g = Rebus.rebusOfText(width, text);
+      drawGlyph(liveGlyph, g);
+      liveAlias.textContent = g.alias;
+      liveSpoken.textContent = spoken(g);
+      liveWidthHint.textContent = WIDTH_HINT[width];
+
+      // The round trip: the same picture, rebuilt from nothing but the alias.
+      var back = Rebus.rebusFromAlias(g.alias);
+      drawGlyph(liveRound, back);
+      var identical = JSON.stringify(back.icons) === JSON.stringify(g.icons);
+      liveRoundNote.textContent = identical
+        ? "rebuilt from the typed alias alone — identical"
+        : "rebuilt from the alias — and it differs, which is a bug";
+    }
+    contentInput.addEventListener("input", render);
+    render();
+
+    /* -- width table, measured here ----------------------------------------- */
+    var IDS = [];
+    for (var i = 1; i <= 289; i++) IDS.push(String(i));
+    var tbody = document.querySelector("#width-table tbody");
+    [1, 2, 3, 4, 5].forEach(function (w) {
+      var counts = Object.create(null);
+      IDS.forEach(function (id) {
+        var a = Rebus.rebusOfText(w, id).alias;
+        counts[a] = (counts[a] || 0) + 1;
+      });
+      var colliding = Object.keys(counts).filter(function (k) { return counts[k] > 1; }).length;
+
+      var identities = 1;
+      for (var k = 0; k < w; k++) identities *= (Rebus.deck.length - k);
+
+      var tr = el("tr");
+      tr.appendChild(el("td", null, ["one", "two", "three", "four", "five"][w - 1]));
+      tr.appendChild(el("td", null, identities.toLocaleString("en-US")));
+      tr.appendChild(el("td", null, String(colliding)));
+      var td = el("td", "sample");
+      var g = Rebus.rebusOfText(w, "160");
+      var glyph = el("span", "glyph g-24");
+      drawGlyph(glyph, g, { label: true });
+      td.appendChild(glyph);
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+    });
+
+    /* -- the deck ----------------------------------------------------------- */
+    var deckEl = document.getElementById("deck");
+    Rebus.deck.forEach(function (name) {
+      var cell = el("div", "deck-cell");
+      var glyph = el("span", "glyph g-24");
+      // An icon's colour comes from its own name, so a deck entry can be drawn
+      // in its colour without any content at all.
+      drawGlyph(glyph, Rebus.rebusFromAlias(name));
+      cell.appendChild(glyph);
+      cell.appendChild(el("span", "name", name));
+      deckEl.appendChild(cell);
+    });
+  })();
+</script>

@@ -1,0 +1,26 @@
+# Bosun x-bosun.static declaration for the Rebus demo page.
+#
+# artifactDir is THIS directory rather than a copy staged under
+# cloudflare-sites/, following the harmonia precedent: the page is rebuilt by
+# `make demo` whenever the library changes, and a second copy in another repo
+# would go stale silently — which for this page means publishing glyphs the
+# library would no longer mint.
+#
+# `quartermaster publish` stages a clean artifact and drops this file, the
+# registry.json beside it and any README, so the declaration is not served.
+# entry.js is (harmlessly) published — it is the bundle's source, and the
+# bundle ships anyway.
+services:
+  rebus:
+    x-bosun:
+      host: cloudflare
+      probe: http
+      static:
+        channel: cloudflare-pages-wrangler
+        # `hylograph-` prefixed, like hylograph-blog/-widgets/-zoo: a Pages
+        # project name is also a GLOBAL pages.dev subdomain, so a bare `rebus`
+        # would squat a short name (and might already be taken by another
+        # account, which fails the create).
+        cfProject: hylograph-rebus
+        artifactDir: /Users/afc/work/afc-work/code-typography/rebus/demo
+        url: https://rebus.hylograph.net
