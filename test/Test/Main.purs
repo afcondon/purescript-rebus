@@ -24,7 +24,9 @@ import Effect (Effect)
 import Effect.Console (log)
 import Effect.Exception (throw)
 import Rebus (Chords(..), canonical, chordsOf, rebusFromAlias, rebusOf, rebusOfText, sessionAliasOf)
+import Test.Rebus.Assign (checkAssignLaws)
 import Test.Rebus.Cases (aliases, seeds, texts)
+import Test.Rebus.Decks (checkDeckLaws)
 import Test.Rebus.Golden (golden)
 import Test.Rebus.GoldenPinned (goldenPinned)
 import Test.Rebus.GoldenWide (goldenWide)
@@ -38,6 +40,8 @@ main = do
   checkWideProperties
   checkCorpus "rebus width goldens" actualWide goldenWide
   checkCorpus "rebus pinned goldens (2026-11-28, before decks and assignment)" actualPinned goldenPinned
+  checkDeckLaws
+  checkAssignLaws
 
 -- The `Chords` instance is not free to be whatever reads nicely: it has to be
 -- the serialisation the existing consumers already hash, or every progression
