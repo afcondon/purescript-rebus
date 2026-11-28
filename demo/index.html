@@ -169,7 +169,7 @@
   }
 
   /* ---- controls -------------------------------------------------------- */
-  button, input[type="text"] {
+  button, input[type="text"], textarea {
     font: inherit;
     color: inherit;
     background: var(--surface);
@@ -211,6 +211,11 @@
   .bench-out { padding: 24px; border-left: 1px solid var(--rule); display: flex; flex-direction: column; gap: 20px; }
   .field { display: flex; flex-direction: column; gap: 8px; }
   .field input[type="text"] { padding: 9px 11px; font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 13.5px; width: 100%; }
+  .field textarea { padding: 9px 11px; font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 13.5px; line-height: 1.6; width: 100%; resize: vertical; }
+  .segmented.fit { align-self: flex-start; flex-wrap: wrap; }
+  .named { display: flex; flex-direction: column; }
+  .named-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+  .named-row .key { font-size: 14.5px; overflow-wrap: anywhere; }
   .bodies { display: flex; flex-direction: column; gap: 14px; }
   .body-row { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 14px; align-items: baseline; }
   .body-row .eyebrow { padding-top: 4px; }
@@ -395,6 +400,49 @@
       three. Five is the ceiling, deliberately: past four the mnemonic stops being one absurd
       image and becomes a list to recite.
     </p>
+  </section>
+
+  <section class="stack-l">
+    <div class="stack">
+      <span class="eyebrow">A known set</span>
+      <h2>A hash names each thing alone. A set that is known all at once can be assigned.</h2>
+      <p class="note">
+        Dealt by hash, two of these will sooner or later share an icon, and a reader takes a shared
+        icon for a family. Assigned, every key is considered with the others: no icon stands in two
+        glyphs while the deck has icons left, and when it has not, they are reused as evenly as
+        they can be. A theme is a part of the deck, so that one subject's pictures look like
+        one family and another's like another.
+      </p>
+    </div>
+
+    <div class="bench">
+      <div class="bench-in">
+        <div class="field">
+          <label class="eyebrow" for="set-keys">Keys, one to a line</label>
+          <textarea id="set-keys" rows="9" spellcheck="false" autocomplete="off">deductible
+party
+layer
+quota share
+programme
+treaty
+cedent
+broker
+premium</textarea>
+        </div>
+        <div class="field">
+          <span class="eyebrow" id="set-how-label">Glyphs are</span>
+          <div class="segmented fit" role="radiogroup" aria-labelledby="set-how-label" id="set-how"></div>
+        </div>
+        <div class="field">
+          <span class="eyebrow" id="set-theme-label">From</span>
+          <div class="segmented fit" role="radiogroup" aria-labelledby="set-theme-label" id="set-theme"></div>
+        </div>
+        <p class="note" id="set-note"></p>
+      </div>
+      <div class="bench-out">
+        <div class="named" id="set-named"></div>
+      </div>
+    </div>
   </section>
 
   <section class="stack-l">
@@ -630,6 +678,56 @@
       tr.appendChild(td);
       tbody.appendChild(tr);
     });
+
+    /* -- a known set: dealt alone, or assigned together --------------------- */
+    var setKeys = document.getElementById("set-keys");
+    var setNamed = document.getElementById("set-named");
+    var setNote = document.getElementById("set-note");
+    var setHow = "assigned", setTheme = "";
+
+    function segment(into, name, options, chosen, onChoose) {
+      options.forEach(function (option) {
+        var label = el("label");
+        var input = el("input");
+        input.type = "radio";
+        input.name = name;
+        input.value = option.value;
+        if (option.value === chosen) input.checked = true;
+        input.addEventListener("change", function () { onChoose(option.value); renderSet(); });
+        label.appendChild(input);
+        label.appendChild(el("span", null, option.label));
+        into.appendChild(label);
+      });
+    }
+    segment(document.getElementById("set-how"), "set-how",
+      [{ value: "dealt", label: "dealt by hash" }, { value: "assigned", label: "assigned" }],
+      setHow, function (value) { setHow = value; });
+    segment(document.getElementById("set-theme"), "set-theme",
+      [{ value: "", label: "the whole deck" }].concat(Rebus.themes.map(function (t) { return { value: t, label: t }; })),
+      setTheme, function (value) { setTheme = value; });
+
+    function renderSet() {
+      var keys = setKeys.value.split("\n").map(function (k) { return k.trim(); }).filter(Boolean);
+      var named = (setHow === "assigned" ? Rebus.assign : Rebus.deal)(2, setTheme, keys);
+      setNamed.innerHTML = "";
+      named.forEach(function (entry) {
+        var row = el("div", "named-row");
+        var glyph = el("span", "glyph g-24");
+        drawGlyph(glyph, entry.glyph, { label: true });
+        row.appendChild(glyph);
+        row.appendChild(el("span", "key", entry.key));
+        row.appendChild(el("span", "alias mono", entry.glyph.alias));
+        setNamed.appendChild(row);
+      });
+      var shared = Rebus.sharedIcons(named), same = Rebus.clashes(named);
+      setNote.textContent = (shared.length === 0
+        ? "No icon stands in two glyphs."
+        : shared.length + (shared.length === 1 ? " icon stands" : " icons stand") + " in more than one glyph: " +
+          shared.map(function (s) { return s.icon; }).join(", ") + ".") +
+        (same.length ? " " + same.length + (same.length === 1 ? " group of keys has" : " groups of keys have") + " the very same glyph." : "");
+    }
+    setKeys.addEventListener("input", renderSet);
+    renderSet();
 
     /* -- the deck ----------------------------------------------------------- */
     var deckEl = document.getElementById("deck");
