@@ -207,6 +207,203 @@ There is deliberately no `Canonical String` instance: claiming that any string
 is already canonical is exactly the mistake the class exists to prevent. A
 caller who genuinely holds canonical text says so by calling `rebusOfText`.
 
+## A known set: restricting, choosing, assigning
+
+Everything above deals: content in, identity out, by hash, each thing alone.
+That is right for an open-ended pile of captures and wrong in three ways for a
+**known, finite set** — the node types of a diagram, the parties to a contract —
+where the pictures are read together and read for meaning. Each has its own
+module, imported by name; nothing above changed to make room for them.
+
+1. **A hash sometimes says something false.** By hash, `sunlight` is
+   `moon-cloud`. A reader reads a flame as heat and a skull as danger whether
+   or not anyone meant it, so icons that mean something to a subject are
+   withdrawn from the deck (`without`) and placed only by declaration
+   (`Rebus.Choice`).
+2. **A hash gives false families.** Two unrelated keys that share a cow read as
+   relatives. For a known set the glyphs are **assigned** (`Rebus.Assign`):
+   every key is considered with the others and no icon is given to two keys
+   while the deck has icons left.
+3. **A subject should look like itself.** A `Theme` is a named part of the
+   default deck; the six of them partition it, so two subjects dealt from
+   different themes cannot share an icon.
+
+### Naming the nodes of a diagram by type, within a subject
+
+```purescript
+import Rebus
+import Rebus.Assign (assign, assignThemes, glyphOfKey)
+
+-- every subject of the workbench gets a part of the deck of its own
+assignThemes [ "build", "energy", "loan", "reinsurance" ]
+  -- build: Nature, energy: Animals, loan: Music, reinsurance: Travel
+
+-- one subject's node types, assigned from its theme
+types = assign Two (themeDeck Travel)
+  [ "deductible", "layer", "party", "programme", "quota share" ]
+  -- deductible   map-tractor
+  -- layer        compass-truck
+  -- party        plane-bus
+  -- programme    ambulance-anchor
+  -- quota share  rocket-bicycle
+
+glyphOfNode node = glyphOfKey node.type types    -- every deductible wears map-tractor
+```
+
+Dealt by hash from the same deck, those five types share three icons between
+them (`sharedIcons (deal Two (themeDeck Travel) types)` names `compass`, `map`
+and `tractor`), which is three family resemblances nobody intended.
+
+### Reserving loaded icons
+
+```purescript
+import Rebus.Choice (Choice(..), chooseAmong, rebusOfChoice)
+import Rebus.Assign (assignChoosing)
+import Rebus.Parts (memberOf)
+
+-- what means something HERE: the subject's list, not the library's
+loaded = [ "fire", "snowflake", "sun", "moon", "bolt", "cloud", "skull", "bomb" ]
+names  = without loaded defaultDeck                 -- what names are dealt from
+
+meaning = chooseAmong
+  [ { key: "heat", icons: [ "fire" ] }
+  , { key: "sunlight", icons: [ "sun" ] }
+  ]                                                 -- everything else: Dealt
+
+rebusOfChoice Two names (meaning "heat") "heat"     -- fire, because it was said
+rebusOfChoice Two names (meaning "boiler") "boiler" -- two icons, never a loaded one
+
+assignChoosing Two names meaning things             -- the same, over a whole set
+
+memberOf Two names (glyphOfIcons [ "fire" ]) "boiler"
+  -- fire, then two dealt icons: the meaning first, the thing's own name after
+```
+
+`Choice` is `Dealt | Chosen (Array String)`: a choice names **icons**, not a
+finished glyph. A glyph's colours are a function of its icon names and nothing
+else, which is the whole reason a typed alias redraws the same picture; a
+chosen glyph that brought its own colours would be one its alias could not
+reproduce. The names are free — an icon withdrawn from the deck, or one drawn
+specially for oil or money that no deck holds. And the choice is about one
+thing, so a policy for a subject is an ordinary function `thing -> Choice`.
+
+### What assignment promises
+
+`assign width deck keys` is a function of the **set** of keys: the same glyphs
+whatever order the keys come in. No two keys get the same glyph, nor the same
+icons in a different order, while the deck has that many combinations. No icon
+stands in two glyphs while keys × width fits in the deck; past that, icons are
+reused least-used first, so the most-used and least-used differ by one (by two,
+where a key had to step off the least-used icons because that set was already
+another key's). And it agrees with the hash wherever the hash was right: a key
+alone, the first key in `assignOrder`, and every key of a set the hash dealt
+without sharing an icon, get exactly `rebusOfWithWidth`.
+
+**Stability is partial, and has to be.** If adding a key could never move
+another, each key's glyph would depend on that key alone — which is a hash, and
+a hash shares icons. Full stability and "no icon shared" cannot both hold for a
+function of the set, and `assign` keeps "no icon shared". What is left:
+
+> Adding a key never changes the glyph of any key that comes before it in
+> `assignOrder`; a key after it changes only if the newcomer, or a key the
+> newcomer displaced, took one of its icons.
+
+Measured, adding a thirteenth key to twelve pairs from the default deck moves
+a little under half a key on average, and more as the deck fills. Add `treaty`
+to the five types above and one moves: `treaty` comes before `programme` in
+`assignOrder` and takes its anchor and ambulance.
+
+When an assignment has been shown to someone and must not move at all, store it
+and grow it with `assignMore`, which keeps every glyph already given and
+assigns only the new keys around them. The price is that the result then
+depends on history, which is why it has to be stored.
+
+For keys that should stay hashed (no table to store, each glyph still the
+key's own), `dealWidening` deals the set and gives an extra icon to just the
+keys that clash: of `marginalia:160`, `:161` and `:205` at width two, 160 and
+205 become `hippo-key-moon` and `hippo-key-bicycle` and 161 stays a pair.
+`clashes` and `sharedIcons` report what a dealt set got wrong.
+
+### Two-part names
+
+"First icon the family, second the member": `rebusAppend` joins two glyphs,
+`memberOf` deals the member part from the deck without the family's icons, and
+`assignTwoPart` does it for a set — families assigned among themselves from
+one deck, the members of each family among themselves from another:
+
+```purescript
+assignTwoPart
+  { familyWidth: One, familyDeck: themeDeck Animals
+  , memberWidth: One, memberDeck: themeDeck Tools }
+  [ { family: "party", member: "cedent" }, { family: "party", member: "broker" }
+  , { family: "layer", member: "first" }, { family: "layer", member: "second" } ]
+  -- every party begins hippo, every layer frog; the second icon is the member's
+```
+
+### Where an alias does not read back
+
+Every glyph these modules make is the glyph of its icon names, so the alias
+spells it and `rebusFromAnyAlias` redraws it — with three exceptions, all of
+them about the alias's grammar rather than about decks. More than **five**
+icons (a two-part name of three and three) is past the width an alias is read
+at. An icon name with a **hyphen** in it reads back as two icons, so do not
+give a custom icon one. And `Chosen []` is a glyph of no icons with the empty
+alias. The spoken form is not the library's: it is a renderer saying each
+icon's colour and name, and works for any glyph.
+
+### The API of the three modules
+
+```purescript
+-- Rebus.Deck  (re-exported by Rebus)
+without      :: Array String -> Deck -> Deck       -- withdraw the named icons
+only         :: Array String -> Deck -> Deck       -- keep only the named icons, in deck order
+data Theme = Animals | Travel | Nature | Tools | Music | Emblems
+allThemes    :: Array Theme
+themeName    :: Theme -> String
+themeFromName :: String -> Maybe Theme
+themeIcons   :: Theme -> Array String
+themeOfIcon  :: String -> Maybe Theme
+themeDeck    :: Theme -> Deck
+themesDeck   :: Array Theme -> Deck
+
+-- Rebus
+glyphOfIcons :: Array String -> Glyph              -- icons you name, not dealt
+iconNames    :: Glyph -> Array String
+
+-- Rebus.Choice
+data Choice = Dealt | Chosen (Array String)
+rebusOfChoice :: Width -> Deck -> Choice -> String -> Glyph
+chooseAmong   :: forall key. Eq key => Array { key :: key, icons :: Array String } -> key -> Choice
+chosenIcons   :: forall thing. (thing -> Choice) -> Array thing -> Array String
+
+-- Rebus.Parts
+rebusAppend :: Glyph -> Glyph -> Glyph
+memberOf    :: Width -> Deck -> Glyph -> String -> Glyph
+
+-- Rebus.Assign
+type Named = { key :: String, glyph :: Glyph }
+glyphOfKey     :: String -> Array Named -> Maybe Glyph
+assign         :: Width -> Deck -> Array String -> Array Named
+assignMore     :: Width -> Deck -> Array Named -> Array String -> Array Named
+assignChoosing :: Width -> Deck -> (String -> Choice) -> Array String -> Array Named
+assignOrder    :: Array String -> Array String
+deal           :: Width -> Deck -> Array String -> Array Named
+dealWidening   :: Width -> Deck -> Array String -> Array Named
+clashes        :: Array Named -> Array (Array String)
+sharedIcons    :: Array Named -> Array { icon :: String, keys :: Array String }
+assignTwoPart  :: TwoPart -> Array Membership -> Array NamedMember
+assignThemes   :: Array String -> Array { key :: String, theme :: Theme }
+```
+
+A restricted or themed deck is a different identity space like any other deck
+(see below): the same text deals to a different glyph, and withdrawing one more
+icon later re-deals everything dealt from it. Decide what is withdrawn once.
+
+Each promise in this section is a law in `Test.Rebus.Decks` and
+`Test.Rebus.Assign`, checked over a sweep of decks, widths and key sets; and a
+third golden corpus, `Test.Rebus.GoldenPinned` (750 cases, taken before any of
+this was written), holds that no existing glyph or alias moved.
+
 ## The deck is a versioning decision
 
 The icon deck is a value — `defaultDeck`, with `rebusOfWith :: Deck -> String ->
