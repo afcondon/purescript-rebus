@@ -1,15 +1,21 @@
 package:
   name: rebus
   description: >
-    Identity without a name — a deterministic map from content to a memorable
-    pictographic identity: an ordered run of one to five coloured icons ("red
-    cow, blue star") with a typeable hyphenated alias ("cow-ambulance"). The
-    width follows from how many things must be told apart. Renderer-free.
+    Identity without a name: a deterministic map from content to a memorable
+    pictographic identity, a run of one to five coloured icons with a typeable
+    alias ("cow-ambulance"). Decks can be restricted and themed; a known set
+    can be assigned glyphs that share no icon. Renderer-free.
+  publish:
+    version: 0.1.0
+    license: MIT
+    location:
+      githubOwner: afcondon
+      githubRepo: purescript-rebus
   dependencies:
-    - prelude
-    - arrays
-    - strings
-    - maybe
+    - prelude: ">=6.0.0 <7.0.0"
+    - arrays: ">=7.3.0 <8.0.0"
+    - strings: ">=6.0.0 <7.0.0"
+    - maybe: ">=6.0.0 <7.0.0"
   test:
     main: Test.Main
     dependencies:
