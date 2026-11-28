@@ -36,6 +36,12 @@
 -- | Rebus is **renderer-free**. It yields an icon NAME and a colour STRING and
 -- | draws nothing; mapping those onto FontAwesome classes, SVG symbols, ANSI
 -- | escapes or a plotter is the consumer's business.
+-- |
+-- | What is here DEALS: content in, identity out, by hash alone. Three things a
+-- | hash cannot do live beside it and are imported by name: `Rebus.Choice` (this
+-- | one is declared, not dealt), `Rebus.Assign` (a finite set of keys, given
+-- | glyphs that share no icon) and `Rebus.Parts` (a family and a member in one
+-- | name). The deck they deal from can be restricted and themed in `Rebus.Deck`.
 module Rebus
   ( module Rebus.Canonical
   , module Rebus.Deck
@@ -55,6 +61,8 @@ module Rebus
   , rebusFromAlias
   , rebusFromAliasWidth
   , rebusFromAnyAlias
+  , glyphOfIcons
+  , iconNames
   , sessionAliasOf
   , sessionAliasOfWith
   , seededAliasOf
@@ -64,13 +72,12 @@ module Rebus
 import Prelude
 
 import Data.Array (elem, index, length, replicate)
-import Data.Char (toCharCode)
 import Data.Maybe (Maybe(..), fromMaybe)
-import Data.String.CodeUnits (toCharArray)
 import Data.String.Common (joinWith, split)
 import Data.String.Pattern (Pattern(..))
 import Rebus.Canonical (class Canonical, Chords(..), canonical, chordsOf)
-import Rebus.Deck (Deck(..), Palette(..), defaultDeck, defaultPalette, deckIcons, deckSize, paletteColors, paletteSize)
+import Rebus.Deck (Deck(..), Palette(..), Theme(..), allThemes, defaultDeck, defaultPalette, deckIcons, deckSize, only, paletteColors, paletteSize, themeDeck, themeFromName, themeIcons, themeName, themeOfIcon, themesDeck, without)
+import Rebus.Hash (hashWith)
 
 -- ---------------------------------------------------------------------------
 -- Width
@@ -272,6 +279,27 @@ rebusFromAnyAlias alias =
       Just _ -> glyphFor parts
       Nothing -> glyphFor [ alias ]
 
+-- | The glyph of icons you NAME, in the order you name them: the same colouring
+-- | and the same alias as a dealt glyph, with no hash and no deck involved.
+-- |
+-- | This is how an icon is placed by declaration rather than by chance (see
+-- | `Rebus.Choice`), and how two glyphs are joined into one (`Rebus.Parts`). The
+-- | names need not be in any deck: an icon withdrawn from the deck because it
+-- | means something, or one drawn specially for a subject, is named here.
+-- |
+-- | `rebusFromAnyAlias (glyphOfIcons names).alias == glyphOfIcons names` holds
+-- | when there are one to five names and none contains a hyphen, which is
+-- | exactly the condition for an alias to be read back at all. Outside it the
+-- | glyph is still drawn and still has an alias; the alias just cannot be turned
+-- | back into the picture by this library.
+glyphOfIcons :: Array String -> Glyph
+glyphOfIcons = glyphFor
+
+-- | The icon names of a glyph, in order, without their colours: what the alias
+-- | spells, as an array.
+iconNames :: Glyph -> Array String
+iconNames glyph = map _.icon glyph.icons
+
 -- ---------------------------------------------------------------------------
 -- Seed → identity
 -- ---------------------------------------------------------------------------
@@ -394,20 +422,3 @@ colorAt i = fromMaybe "#5a564b" (index (paletteColors defaultPalette) i)
 -- blank one.
 iconAt :: Deck -> Int -> String
 iconAt d i = fromMaybe "star" (index (deckIcons d) i)
-
--- A bounded, deterministic string hash of the djb2 family, reduced modulo a
--- prime at every step so it stays inside the safe integer range no matter how
--- long the text is — which is also what makes it reproducible on any runtime
--- that can multiply two small ints. `seed` and `mult` vary to get weakly
--- independent hashes out of one text.
---
--- Written as an explicit loop rather than a fold to keep the library's
--- dependency surface at the five packages every PureScript program already has.
-hashWith :: Int -> Int -> String -> Int
-hashWith seed mult text = abs (go seed 0)
-  where
-  chars = toCharArray text
-  go h i = case index chars i of
-    Nothing -> h
-    Just c -> go ((h * mult + toCharCode c) `mod` 1000003) (i + 1)
-  abs x = if x < 0 then -x else x
