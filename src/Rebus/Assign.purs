@@ -18,10 +18,15 @@
 -- |     different order either, while the deck has that many combinations.
 -- |   • **No icon in two glyphs** while keys × width fits in the deck. When it
 -- |     does not, icons are reused as evenly as distinct glyphs allow: lowest
--- |     use first, so the most-used and least-used icon differ by one.
--- |   • **It agrees with the hash where the hash was right.** A key alone, or
--- |     first in `assignOrder`, gets exactly `rebusOfWithWidth`. Assignment is
--- |     a repair of dealing, not a second scheme.
+-- |     use first, so the most-used and least-used icon differ by one (by two
+-- |     where a key had to step off the least-used icons because that set was
+-- |     already another key's; held over the test sweep, not proved).
+-- |   • **A deck narrower than the width** has no run without a repeat to give,
+-- |     and every key falls back to what the hash deals it.
+-- |   • **It agrees with the hash where the hash was right.** A key alone, the
+-- |     first key in `assignOrder`, and every key of a set the hash dealt
+-- |     without sharing, get exactly `rebusOfWithWidth`. Assignment is a
+-- |     repair of dealing, not a second scheme.
 -- |   • **Stability, which is partial and has to be.** See `assign`.
 module Rebus.Assign
   ( Named
@@ -92,8 +97,8 @@ glyphOfKey key named = map _.glyph (find (\entry -> entry.key == key) named)
 -- | statement read backwards.
 -- |
 -- | In a deck with room that is few: adding a thirteenth key to twelve pairs
--- | from the default deck moves a third of a key on average (measured in the
--- | tests). When an assignment has been SHOWN to someone and must not move at
+-- | from the default deck moves a little under half a key on average (measured
+-- | in the tests), and more as the deck fills. When an assignment has been SHOWN to someone and must not move at
 -- | all, store it and grow it with `assignMore`.
 -- |
 -- | A deck with fewer icons than the width has no run to give, and each key

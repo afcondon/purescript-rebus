@@ -184,8 +184,9 @@ checkStability = do
     (all (\size -> filter (\key -> elem key (take 5 keys)) (assignOrder (take size keys)) == assignOrder (take 5 keys)) [ 5, 8, 13, 21, 34 ])
   expect "assignOrder does not depend on the order it is given" (assignOrder (reverse keys) == assignOrder keys)
   -- How many DO move, measured: twelve pairs from the default deck, and a
-  -- thirteenth added. Not a guarantee but the number the documentation quotes,
-  -- so it is held to: under one key in a hundred additions out of a hundred.
+  -- thirteenth added. Not a guarantee, but the documentation quotes "a little
+  -- under half a key on average", so the run prints the count and the suite
+  -- holds it under one.
   let moved = sum (map movedBy newcomers)
   log ("      adding a key to twelve pairs from the default deck moved " <> show moved <> " glyphs in " <> show (length newcomers) <> " additions")
   expect "adding a key to twelve pairs moves fewer than one key on average" (moved < length newcomers)
